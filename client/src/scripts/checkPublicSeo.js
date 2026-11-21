@@ -65,7 +65,7 @@ checkPage('analysis.html', {
     jsonLdType: 'SoftwareApplication',
     h1Snippet: 'Info Highlight',
 });
-must(read('analysis.html').includes('About / 关于'), 'analysis.html missing About / 关于');
+must(read('analysis.html').includes('page-about-trigger'), 'analysis.html missing About help trigger');
 must(read('analysis.html').includes('data-nosnippet'), 'analysis.html missing data-nosnippet on internal UI');
 
 checkPage('info-highlight.html', {
@@ -83,6 +83,13 @@ must(read('info-highlight.html').includes('data-title-zh='), 'info-highlight.htm
     must(canonIdx >= 0 && scriptIdx > canonIdx, 'info-highlight canonical must precede the lang script');
     must(ih.includes("u.searchParams.set('lang', q)"), 'info-highlight lang script must self-canonicalize ?lang=');
 }
+
+checkPage('info-highlight-principles.html', {
+    canonical: 'https://info-lens.app/info-highlight-principles',
+    descriptionSnippet: 'language-model surprisal',
+    hreflang: true,
+});
+must(read('info-highlight-principles.html').includes('data-title-zh='), 'info-highlight-principles.html missing zh title data');
 
 checkPage('index.html', {
     canonical: 'https://info-lens.app/',

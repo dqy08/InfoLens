@@ -18,6 +18,7 @@ import {showAlertDialog, showDialog, createCombinedContent, createNamePathTextCo
 // 国际化
 import {tr, initI18n, toggleLanguage, getCurrentLanguage} from '../../shared/lang/i18n-lite';
 import {loadHomeContent} from '../../shared/lang/contentLoader';
+import { initIntroExtensionStorePicker } from '../../shared/cross/infoHighlightStoreUrls';
 // Demo存储层
 import { ServerStorage } from '../../shared/storage/demoStorage';
 import { DemoStorageController } from '../../shared/controllers/demoStorageController';
@@ -146,6 +147,7 @@ window.onload = () => {
     document.documentElement.lang = isZh ? 'zh-CN' : 'en';
     // 加载首页介绍内容（home.en.html / home.zh.html）
     loadHomeContent('home-intro-content');
+    initIntroExtensionStorePicker(document.getElementById('home-intro-content'));
 
     // minimap启用状态（优先使用localStorage，否则根据设备类型判断：移动端默认为false，桌面端默认为true）
     const storedMinimap = lsGet('minimap_enabled');

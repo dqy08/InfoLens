@@ -26,6 +26,24 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://info-lens.app/info-highlight"/>
   </url>
   <url>
+    <loc>https://info-lens.app/info-highlight-principles</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://info-lens.app/info-highlight-principles?lang=en"/>
+    <xhtml:link rel="alternate" hreflang="zh" href="https://info-lens.app/info-highlight-principles?lang=zh"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://info-lens.app/info-highlight-principles"/>
+  </url>
+  <url>
+    <loc>https://info-lens.app/info-highlight-principles?lang=en</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://info-lens.app/info-highlight-principles?lang=en"/>
+    <xhtml:link rel="alternate" hreflang="zh" href="https://info-lens.app/info-highlight-principles?lang=zh"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://info-lens.app/info-highlight-principles"/>
+  </url>
+  <url>
+    <loc>https://info-lens.app/info-highlight-principles?lang=zh</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://info-lens.app/info-highlight-principles?lang=en"/>
+    <xhtml:link rel="alternate" hreflang="zh" href="https://info-lens.app/info-highlight-principles?lang=zh"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://info-lens.app/info-highlight-principles"/>
+  </url>
+  <url>
     <loc>https://info-lens.app/info-highlight-terms</loc>
   </url>
   <url>

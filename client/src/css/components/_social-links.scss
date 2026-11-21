@@ -1,0 +1,57 @@
+// 首页 heartline 与 Info Highlight 静态页 footer 共用
+.nav-landing-social {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.nav-landing-social-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1rem;
+  height: 1rem;
+  opacity: 0.72;
+  text-decoration: none;
+  background: center / contain no-repeat;
+  transition: opacity 0.15s ease;
+
+  &:hover {
+    opacity: 1;
+  }
+
+  &--github {
+    background-image: url('../../assets/images/social/github.svg');
+  }
+
+  &--huggingface {
+    background-image: url('../../assets/images/social/huggingface.svg');
+  }
+
+  &--xiaohongshu {
+    width: 1.5rem;
+    background-image: url('../../assets/images/social/xiaohongshu.svg');
+  }
+
+  &--home {
+    background-image: url('../../assets/images/social/home.svg');
+  }
+}
+
+html[data-theme='dark'] .nav-landing-social-link--github {
+  background-image: url('../../assets/images/social/github-dark.svg');
+}
+
+html[data-theme='dark'] .nav-landing-social-link--home {
+  background-image: url('../../assets/images/social/home-dark.svg');
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme='light']) .nav-landing-social-link--github {
+    background-image: url('../../assets/images/social/github-dark.svg');
+  }
+
+  html:not([data-theme='light']) .nav-landing-social-link--home {
+    background-image: url('../../assets/images/social/home-dark.svg');
+  }
+}

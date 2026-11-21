@@ -53,6 +53,12 @@
     }
   },
   "staticPages": {
+    "info-highlight-principles.html": {
+      "canonicalPath": "/info-highlight-principles",
+      "description": "How Info Highlight maps language-model surprisal to readable highlights: linguistics, information theory, limitations, and FAQ.",
+      "descriptionZh": "信息高亮 (Info Highlight) 如何用语言模型的 surprisal 做阅读辅助：语言学直觉、信息论定义、局限与常见问题。",
+      "hreflang": true
+    },
     "info-highlight.html": {
       "canonicalPath": "/info-highlight",
       "description": "Info Highlight heatmaps per-token surprisal (bits) so you linger on informative words and skim predictable ones. Works on pages and PDFs. Local WebGPU analysis is free.",

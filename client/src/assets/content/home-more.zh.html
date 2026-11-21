@@ -1,0 +1,99 @@
+    <!-- 原理直觉 -->
+    <div class="intro-block">
+        <h4>信息量的直观理解</h4>
+        <p>阅读文本时，我们本质上是在从 token 流中“摄入”信息，而且整个信息流上的信息密度并不均匀。</p>
+        <p>从语言的角度看，信息量代表一个词所包含的惊讶程度/新意/意外性。越难从上下文中预测出来的词，通常携带的信息就越多。一个简单的例子：“今天早上我打开门看见了一只‘飞碟’” 和
+            “今天早上我打开门看见了一只‘猫’”：在这里显然“飞碟”的信息量更大。</p>
+        <p>重要的内容一定是难以预测的。不过反之则不然，难以预测的也可能不重要，比如随机数——严谨地说，香农信息量似乎可代表“重要性”的上界。</p>
+    </div>
+
+    <!-- 技术定义 -->
+    <div class="intro-block intro-technical">
+        <h4>信息论视角</h4>
+        <p>在工程实现中，每个 token 的信息量，来自大模型从左到右预测当前 token 的难度。</p>
+        <p>从信息论角度，它可以表示为当前 token 相对于大模型和已读上下文的条件信息量：</p>
+        <p class="intro-formula" role="math"
+            aria-label="一段文本中的 token i 的信息量等于以 2 为底的条件概率的负对数">
+            <span class="intro-formula-line">
+                <span class="intro-formula-text">一段文本中的 <var>token<sub>i</sub></var> 的信息量</span>
+                <span class="intro-formula-eq">=</span>
+                <span class="intro-formula-math">−log<sub>2</sub> <i>P</i>(<var>token<sub>i</sub></var><span
+                        class="intro-formula-given">|</span> model, <var>token<sub>0</sub></var>, …, <var>token<sub>i−1</sub></var>)</span>
+            </span>
+        </p>
+        <p>信息高亮 (Info Highlight) 的核心假设就是，这个条件信息量的大小和人类的主观感受（新意/意外性/潜在关键程度）是相关的：</p>
+        <p class="intro-formula" role="math" aria-label="文本中词的重要性小于等于该 token 在上下文中的条件信息量">
+            <span class="intro-formula-line">
+                <span class="intro-formula-text">文本中词的重要性</span>
+                <span class="intro-formula-eq">≤</span>
+                <span class="intro-formula-math">该 <var>token</var> 在上下文中的条件信息量</span>
+            </span>
+        </p>
+    </div>
+
+    <div class="intro-block">
+        <h4>信息高亮 (Info Highlight) 的做法</h4>
+        <p>信息高亮 (Info Highlight) 插件通过大语言模型，计算每个字的惊讶度，在网页上通过信息密度热力图的方式绘制出来。每个字的颜色深浅，表示它承载的信息量大小。</p>
+        <p>越难从上文预测出来的字，颜色越深，眼睛越该停留；对于浅的地方，既然通过上文已经能猜到，可以快速扫过。</p>
+        <figure class="intro-highlight-demo">
+            <img src="assets/images/info-highlight-principles-demo-en.png" width="1024" height="507" loading="lazy"
+                alt="Info Highlight example: informative words stay bright while predictable words fade for skimming">
+        </figure>
+        <figure class="intro-highlight-demo intro-highlight-demo-zh">
+            <img src="assets/images/info-highlight-principles-demo-zh.png" width="1024" height="652" loading="lazy"
+                alt="信息高亮示例：一段话中信息量大的词更亮，其余词变淡，便于跳读">
+        </figure>
+        <p class="intro-ref-note">*截止目前（2026年10月），信息高亮 (Info Highlight) 插件产品最高有1千多周活用户，并获得社交平台总计5千多次点赞/收藏/分享。</p>
+    </div>
+
+    <!-- 误差与局限 -->
+    <div class="intro-block">
+        <h4>理想与现实</h4>
+        <p>对于一个想象中的理想模型（它的包含了上下文的知识量和阅读者一致），那么它评估出的结果应该和阅读者的主观感受是完全一致的。</p>
+        <p>所以，目前的实际结果和阅读者主观感受之间的差距，主要来自两个方面：</p>
+        <ul>
+            <li><strong>模型能力和阅读者的差异：</strong>模型的理解能力和知识量很可能不如阅读者，也有小可能性过剩，想象一下目前的SOTA大模型和一个十岁孩子阅读者相比。</li>
+            <li><strong>模型上下文和阅读者的差异：</strong>模型只有文章已读部分作为上下文，远小于阅读者。信息高亮 (Info Highlight) 使用没有 instruct 微调的 base 模型，也没有任何提示词（其实这样效果已经是最好了）。
+            </li>
+        </ul>
+        <p>好消息是，大模型进步实在太快了：目前的分析结果已经在一定程度上反映了主流阅读者的主观感受，可以用来评估文章的信息含量，还可以提高阅读速度。</p>
+    </div>
+
+    <div class="intro-block">
+        <h4>对错误内容和随机内容的高亮</h4>
+        <p>细心的读者会注意到，错误的语法、事实等内容，包括随机内容，也会有很强的高亮。这样合理吗？</p>
+        <p>其实前面提到了，我们的核心假设就是，条件信息量的大小和人类的主观感受是相关的（而不是完全一致的）：</p>
+        <p class="intro-formula" role="math" aria-label="文本中词的重要性小于等于该 token 在上下文中的条件信息量">
+            <span class="intro-formula-line">
+                <span class="intro-formula-text">文本中词的重要性</span>
+                <span class="intro-formula-eq">≤</span>
+                <span class="intro-formula-math">该 <var>token</var> 在上下文中的条件信息量</span>
+            </span>
+        </p>
+        <p>现在可以确定的是，重要的内容一定是难以预测的（会高亮），或者说，容易预测的内容（不高亮）一定是不重要的。容易猜出来，还能有多少信息呢？但是，难以预测的不一定是重要的，比如错误的内容，或随机的内容。</p>
+        <p>不过从某些角度看，错误和随机的内容，也或许有它们所蕴含的独特信息。比如一篇文章有错误这个事实，或者一个人说错了话这个事实，或者一片随机的密钥，说它们蕴含着信息也有一定道理，所以高亮这些地方比不高亮这些地方，好像也更合理。</p>
+    </div>
+
+    <div class="intro-block">
+        <h4>说到底，为什么信息量会影响文本的质量？</h4>
+        <p>一个词的信息量低，意味着大模型能很容易从上文预测出来。既然机器都能预测出来，那它还能有多关键呢？反之，一个词的信息量高，意味着它“跳出”了模型的预测。（如果不是错误表达的话）那它就代表了作者想要表达，而机器不知道的信息。
+        </p>
+    </div>
+
+    <div class="intro-block">
+        <h4>时间线与展望</h4>
+        <p>1940 年代：香农信息论奠基。</p>
+        <p>2000 年前后，几条关键想法指向语言的信息论本质上的规律性：</p>
+        <ul>
+            <li><strong>熵率恒定假设（ERC）</strong>：词的绝对熵随位置上升，条件熵在全文中大致保持恒定（<a href="#ref-4" class="intro-cite">Genzel &amp; Charniak, 2002</a>）。</li>
+            <li><strong>均匀信息密度假设（UID）</strong>：人类倾向于把信息尽量均匀地分布在文本里——就像有一种“信息平滑压力”，让信息渐渐释放（<a href="#ref-5" class="intro-cite">Jaeger, 2010</a>）。</li>
+            <li><strong>惊讶度理论（Surprisal Theory）</strong>：惊讶度与阅读时间 / 处理难度几乎线性相关（<a href="#ref-2" class="intro-cite">Hale, 2001</a>；<a href="#ref-3" class="intro-cite">Levy, 2008</a>）。</li>
+        </ul>
+        <p>2018 年后，大语言模型出现了：</p>
+        <ul>
+            <li><strong>人脑与模型共享下一词预测</strong>：都在连续猜下一个词，并用预测误差校正（<a href="#ref-7" class="intro-cite">Goldstein et al., 2022</a>）。</li>
+            <li><strong>平均每词惊讶度用来预测阅读轻松程度</strong>：对不同模型规模相当稳健（<a href="#ref-8" class="intro-cite">Gruteke Klein et al., 2025</a>）。</li>
+        </ul>
+        <p>2025 年，信息高亮 (Info Highlight) 首创使用大模型计算惊讶度用来辅助阅读，开源了代码。</p>
+        <p>展望未来，大模型 × 信息论，会给语言带来怎样的认知突破？我们是否正处于重新理解语言的信息论本质的前夜？</p>
+    </div>

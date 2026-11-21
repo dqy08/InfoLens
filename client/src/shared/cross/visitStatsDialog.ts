@@ -14,6 +14,7 @@ const PAGE_ORDER = [
     'chat.html',
     'attribution.html',
     'causal_flow.html',
+    'info-highlight-principles.html',
 ] as const;
 
 const API_ORDER = [
@@ -73,6 +74,19 @@ const GEN_ATTR_OPT_LABELS: Record<(typeof GEN_ATTR_OPT_ORDER)[number], string> =
 
 type VisitStatsRow = NonNullable<Awaited<ReturnType<TextAnalysisAPI['getVisitStats']>>>;
 
+function orderedPageKeys(loads: Record<string, number>, sec: Record<string, number>): string[] {
+    const primarySet = new Set<string>(PAGE_ORDER);
+    const pos = new Set<string>();
+    for (const r of [loads, sec]) {
+        for (const k of Object.keys(r)) {
+            if ((r[k] ?? 0) > 0) pos.add(k);
+        }
+    }
+    const head = PAGE_ORDER.filter((k) => pos.has(k));
+    const tail = [...pos].filter((k) => !primarySet.has(k)).sort();
+    return [...head, ...tail];
+}
+
 function orderedKeysGt0(primary: readonly string[], rec: Record<string, number>): string[] {
     const primarySet = new Set(primary);
     const pos = Object.keys(rec).filter((k) => (rec[k] ?? 0) > 0);
@@ -125,12 +139,16 @@ function visitStatsHtml(data: VisitStatsRow): string {
             return `${esc(k)}: ${fmtTotal(v)}${deltaSuffix(v - (base[k] ?? 0))}`;
         });
     };
-    const linesJoinedPageSec = (keys: string[], cur: Record<string, number>, base: Record<string, number>): string[] => {
+    const pgLoads = data.page_html_loads ?? {};
+    const pgLoadsBase = sb.page_html_loads ?? {};
+    const linesJoinedPages = (keys: string[]): string[] => {
         if (!keys.length) return ['(none)'];
         return keys.map((k) => {
-            const v = cur[k] ?? 0;
-            const main = hasBase ? formatDurationSec(v) : 'unknown';
-            return `${esc(k)}: ${main}${deltaSuffixDuration(v - (base[k] ?? 0))}`;
+            const lv = pgLoads[k] ?? 0;
+            const sv = pg[k] ?? 0;
+            const loadsMain = hasBase ? String(lv) : 'unknown';
+            const secMain = hasBase ? formatDurationSec(sv) : 'unknown';
+            return `${esc(k)}: ${loadsMain} loads, ${secMain} active${deltaSuffix(lv - (pgLoadsBase[k] ?? 0))}${deltaSuffixDuration(sv - (sb.page_sec?.[k] ?? 0))}`;
         });
     };
 
@@ -169,8 +187,8 @@ function visitStatsHtml(data: VisitStatsRow): string {
         '[OS]',
         ...linesJoined(orderedKeysGt0(OS_ORDER, os), os, sb.os ?? {}),
         '',
-        '[Page active time]',
-        ...linesJoinedPageSec(orderedKeysGt0(PAGE_ORDER, pg), pg, sb.page_sec ?? {}),
+        '[Pages (loads / active time)]',
+        ...linesJoinedPages(orderedPageKeys(pgLoads, pg)),
         '',
         '[API]',
         ...linesJoined(orderedKeysGt0(API_ORDER, ap), ap, sb.api ?? {}),

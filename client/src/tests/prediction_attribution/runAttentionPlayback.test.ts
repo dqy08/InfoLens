@@ -6,6 +6,23 @@ import {
     attendQueryHeat,
     runAttentionPlayback,
 } from '../../shared/prediction_attribution/causal_flow/runAttentionPlayback';
+import {
+    prefillStyleForRoundCount,
+    PLAIN_PREFILL_MAX_ROUNDS,
+    attendMsForTargetPrepBudget,
+    buildAttentionRound,
+    buildPlainPrefillRounds,
+    buildTargetAttentionPrefillPlan,
+    plainPrefillPrepSpanMs,
+    attendMsForPlainPrefillBudget,
+    samplePlainPrefillPrepAtMs,
+    sampleAttentionRoundAtMs,
+    sampleTargetAttentionPrepAtMs,
+    targetAttentionPrepSpanMs,
+    targetPrepSequentialRevealedIdsAtMs,
+    randomPrefillAttentionSpanMs,
+    sampleRandomPrefillAttentionAtMs,
+} from '../../shared/prediction_attribution/causal_flow/attentionPlaybackCore';
 
 let passed = 0;
 let failed = 0;
@@ -315,6 +332,96 @@ console.log('5b. attendQueryHeat 纯函数');
     assertEq('beat mid', attendQueryHeat(4, 0, 1, 5, 10), 0.125);
     assertEq('beat end', attendQueryHeat(4, 0, 1, 10, 10), 0.25);
     assertEq('last beat end', attendQueryHeat(4, 3, 4, 10, 10), 1);
+}
+
+console.log('6. sampleAttentionRoundAtMs：dwell0 → 上下文带 → 目标词 → 结束');
+{
+    const ids = ['a', 'b', 'q'];
+    const round = buildAttentionRound('q', ids);
+    const cfg = { attendMs: 10, ffnRatio: 2, attendBurst: 1 };
+    const d0 = sampleAttentionRoundAtMs({ round, config: cfg, elapsedMs: 0 });
+    assertEq('dwell0 empty lit', d0?.litIds.join(','), '');
+    assertEq('dwell0 no query stroke', d0?.queryTokenId, null);
+    const first = sampleAttentionRoundAtMs({ round, config: cfg, elapsedMs: 20 });
+    assertEq('first beat lits context a', first?.litIds.join(','), 'a');
+    assertEq('query outlined during scan', first?.queryTokenId, 'q');
+    const last = sampleAttentionRoundAtMs({ round, config: cfg, elapsedMs: 20 + 20 });
+    assertEq('last beat lits query', last?.litIds.join(','), 'q');
+    assertEq('last beat still query', last?.queryTokenId, 'q');
+    const done = sampleAttentionRoundAtMs({ round, config: cfg, elapsedMs: 20 + 30 });
+    assertEq('attendOnly ends after last beat', done, null);
+}
+
+console.log('7. sampleTargetAttentionPrepAtMs：dwell0 → 乱扫 → 桥 → 顺序扫');
+{
+    const ids = ['0', '1', '2', '3', 'q'];
+    const plan = buildTargetAttentionPrefillPlan(ids, 'q', 99);
+    const cfg = { attendMs: 10, ffnRatio: 2, attendBurst: 1, queryBurst: 2 };
+    const span = targetAttentionPrepSpanMs(plan, cfg);
+    assertEq('span matches budget formula', span, 20 + 2 * 10 + 20 + 50);
+    const d0 = sampleTargetAttentionPrepAtMs({ plan, config: cfg, elapsedMs: 0, randomSeed: 99 });
+    assertEq('dwell0', d0?.litIds.join(','), '');
+    const random = sampleTargetAttentionPrepAtMs({ plan, config: cfg, elapsedMs: 25, randomSeed: 99 });
+    assertEq('random phase attend', random?.phase, 'attend');
+    assertEq('random has lits', (random?.litIds.length ?? 0) > 0, true);
+    const bridge = sampleTargetAttentionPrepAtMs({ plan, config: cfg, elapsedMs: 20 + 20 + 5, randomSeed: 99 });
+    assertEq('bridge empty lit', bridge?.litIds.join(','), '');
+    assertEq('bridge keeps kv', (bridge?.kvEstablishedQueryIds?.length ?? 0) > 0, true);
+    const sweep = sampleTargetAttentionPrepAtMs({ plan, config: cfg, elapsedMs: 20 + 20 + 20 + 15, randomSeed: 99 });
+    assertEq('final sweep query', sweep?.queryTokenId, 'q');
+    assertEq('final sweep heat', (sweep?.queryHeat ?? 0) > 0, true);
+    const end = sampleTargetAttentionPrepAtMs({ plan, config: cfg, elapsedMs: span + 1, randomSeed: 99 });
+    assertEq('done null', end, null);
+    const solved = attendMsForTargetPrepBudget(span, plan, { ffnRatio: 2, attendBurst: 1, queryBurst: 2 });
+    assertEq('budget solves attendMs', solved, 10);
+    const finalStart = 20 + 20 + 20;
+    const rev0 = targetPrepSequentialRevealedIdsAtMs({ plan, config: cfg, elapsedMs: finalStart });
+    assertEq('final sweep start empty revealed', rev0.join(','), '');
+    const revMid = targetPrepSequentialRevealedIdsAtMs({ plan, config: cfg, elapsedMs: finalStart + 15 });
+    assertEq('after one beat prefix', revMid.join(','), '0');
+    const revDone = targetPrepSequentialRevealedIdsAtMs({ plan, config: cfg, elapsedMs: span });
+    assertEq('sweep done all ids', revDone.join(','), ids.join(','));
+}
+
+console.log('7b. sampleRandomPrefillAttentionAtMs 末帧 kv 覆盖全部 prefill');
+{
+    const ids = Array.from({ length: 10 }, (_, i) => String(i));
+    const plan = buildTargetAttentionPrefillPlan(ids, '9', 42);
+    const cfg = { attendMs: 33, ffnRatio: 3, attendBurst: 1, queryBurst: 3, prefillStyle: 'random' as const };
+    const span = randomPrefillAttentionSpanMs(plan.prefillRounds.length, cfg);
+    const last = sampleRandomPrefillAttentionAtMs({
+        prefillRounds: plan.prefillRounds,
+        config: cfg,
+        elapsedMs: span - 1,
+        randomSeed: 42,
+    });
+    assertEq(
+        'last random frame kv count',
+        last?.kvEstablishedQueryIds?.length ?? 0,
+        plan.prefillRounds.length,
+    );
+}
+
+console.log('8. samplePlainPrefillPrepAtMs：dwell0 → 文序逐轮扫');
+{
+    const ids = ['0', '1', '2', 'q'];
+    const rounds = buildPlainPrefillRounds(ids, 'q');
+    assertEq('round count', rounds.length, 4);
+    const cfg = { attendMs: 10, ffnRatio: 2, attendBurst: 1 };
+    const span = plainPrefillPrepSpanMs(rounds, cfg);
+    assertEq('span', span, 20 + 10 + 20 + 30 + 40);
+    const mid = samplePlainPrefillPrepAtMs({ rounds, config: cfg, elapsedMs: 20 + 15 });
+    assertEq('round1 query', mid?.queryTokenId, '1');
+    assertEq('round1 kv has 0', mid?.kvEstablishedQueryIds?.join(','), '0');
+    const end = samplePlainPrefillPrepAtMs({ rounds, config: cfg, elapsedMs: span + 1 });
+    assertEq('done', end, null);
+}
+
+console.log('9. prefillStyleForRoundCount');
+{
+    assertEq('single round plain', prefillStyleForRoundCount(1), 'plain');
+    assertEq('short plain', prefillStyleForRoundCount(PLAIN_PREFILL_MAX_ROUNDS), 'plain');
+    assertEq('long random', prefillStyleForRoundCount(PLAIN_PREFILL_MAX_ROUNDS + 1), 'random');
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);

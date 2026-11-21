@@ -1,0 +1,28 @@
+    <!-- Tribute -->
+    <div class="intro-block intro-secondary" lang="en">
+        <h4>Tribute</h4>
+        <p>Built on the classic project <a href="http://gltr.io" target="_blank" rel="noopener">GLTR.io</a>,
+            developed by Hendrik Strobelt et al. in 2019. GLTR was a web demo that pioneered using GPT-2 prediction
+            probabilities to detect generated text.</p>
+        <p>However, Info Highlight is not meant to detect AI text, but to evaluate the "information quality" of text.</p>
+    </div>
+
+    <!-- FAQ -->
+    <div class="intro-block intro-faq intro-secondary" lang="en">
+        <h4>FAQ</h4>
+
+        <p><strong>Is it an AI text detector?</strong></p>
+        <p>No.</p>
+        <p>When we dislike AI text, we actually dislike low-quality text. We dislike low-quality human-written text, 
+            rather than high-quality AI-generated content. So the key is the "information quality" of the text.
+            Info Highlight aims to detect "information quality" rather than "AI signs", though it can be used to detect
+            AI-generated nonsense with no information content.</p>
+
+        <p><strong>What LLM is currently used?</strong></p>
+        <p>Currently the open-source <strong>Qwen3-0.6B/1.7B/4B/14B-Base</strong> family is used. Among the models the
+            author has tested, <strong>0.6B</strong> comes closest to most people's subjective perception. Larger models
+            sometimes "know" too much: they predict continuations more easily, so highlights grow sparser and feel less
+            like everyday reading habits (a bigger model is not necessarily a better match for subjective perception).
+            This site defaults to 0.6B; when hardware allows, larger models are also available. Their scores typically
+            differ from 0.6B by within ~15% and follow a similar trend, but the highlighting often looks thinner.</p>
+    </div>

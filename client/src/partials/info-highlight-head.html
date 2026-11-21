@@ -1,4 +1,5 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="social_links.css">
     <!-- Info Highlight 介绍 / 条款 / 隐私页共用：样式同 privacy-policy-info-highlight.html；中英两份正文用 lang 属性，只显示当前语言 -->
     <style>
         :root {
@@ -31,7 +32,43 @@
         table { border-collapse: collapse; }
         th, td { padding: 0.3em 1.2em 0.3em 0; text-align: left; border-bottom: 1px solid var(--line); }
         footer { margin-top: 48px; padding-top: 12px; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.9em; }
-        footer a { margin-right: 1.2em; }
+        footer.ih-footer {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: center;
+            gap: 1rem;
+        }
+        footer.ih-footer .ih-footer-heartline {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+            margin: 0;
+            text-align: center;
+            font-size: 0.875rem;
+            line-height: 1.45;
+            color: var(--muted);
+            letter-spacing: 0.02em;
+        }
+        footer.ih-footer .ih-footer-text {
+            display: inline-flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0 1.2em;
+        }
+        footer.ih-footer .ih-footer-text a { margin-right: 0; color: var(--link); }
+        .ih-lang-switch {
+            display: inline-flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0 1.2em;
+            font-size: 0.9em;
+            color: var(--muted);
+            flex-shrink: 0;
+        }
+        .ih-lang-switch a { color: var(--link); }
         html[lang="zh"] [lang="en"], html[lang="en"] [lang="zh"] { display: none; }
     </style>
     <script>

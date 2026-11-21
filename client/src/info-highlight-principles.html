@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title
+        data-title-en="From Surprisal to Highlights: The Ideas Behind Info Highlight"
+        data-title-zh="从惊讶度到高亮：信息高亮 (Info Highlight) 背后的想法">From Surprisal to Highlights: The Ideas Behind Info Highlight</title>
+    <meta name="description" content=""
+        data-desc-en="How Info Highlight maps language-model surprisal to readable highlights: linguistics, information theory, limitations, and FAQ."
+        data-desc-zh="信息高亮 (Info Highlight) 如何用语言模型的 surprisal 做阅读辅助：语言学直觉、信息论定义、局限与常见问题。">
+    <link rel="canonical" href="https://info-lens.app/info-highlight-principles">
+    <!-- INCLUDE partials/info-highlight-head.html -->
+    <style>
+        .article-nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            gap: 1rem;
+            margin: 0 0 1.5rem;
+            font-size: 0.95em;
+        }
+        footer.ih-footer .ih-footer-text { display: none; }
+        .article-header { margin: 0 0 1.5rem; }
+        .article-header h1 {
+            margin: 0;
+            font-size: 1.65rem;
+            line-height: 1.45;
+            font-weight: 700;
+        }
+        .article-body .intro-block { margin-top: 1.25rem; }
+        .article-body .intro-block:first-child { margin-top: 0; }
+        .article-body .intro-block h4 { margin: 0 0 0.5rem; font-size: 1.05em; }
+        .article-body .intro-formula {
+            margin: 0.75rem 0;
+            padding: 0.85rem 1.1rem;
+            border: 1px solid var(--line, rgba(127, 127, 127, 0.35));
+            border-radius: 8px;
+            background: var(--panel-bg, rgba(127, 127, 127, 0.08));
+            font-size: 1em;
+            line-height: 1.55;
+            text-align: center;
+            overflow-x: auto;
+        }
+        .article-body .intro-formula-line {
+            display: inline;
+        }
+        .article-body .intro-formula-eq {
+            margin: 0 0.35em;
+            white-space: nowrap;
+        }
+        .article-body .intro-formula var {
+            font-style: italic;
+            font-family: ui-serif, "STIX Two Text", "Times New Roman", serif;
+        }
+        .article-body .intro-formula i {
+            font-style: italic;
+            font-family: ui-serif, "STIX Two Text", "Times New Roman", serif;
+        }
+        .article-body .intro-formula sub {
+            font-size: 0.72em;
+            vertical-align: baseline;
+            position: relative;
+            bottom: -0.12em;
+            font-style: normal;
+            font-family: inherit;
+        }
+        .article-body .intro-formula-given {
+            margin: 0 0.2em;
+            opacity: 0.85;
+        }
+        .article-body .intro-formula-math .intro-formula-given {
+            margin: 0 0.25em;
+        }
+        .article-body .intro-block + .intro-block {
+            padding-top: 1.25rem;
+            border-top: 1px dashed var(--line);
+        }
+        /* 参考文献与正文分属不同 article-body，上虚线在此单独保留；下虚线由紧随其后的 intro-block 的 border-top 承担 */
+        .article-body .intro-block.intro-references-block {
+            margin-top: 1.25rem;
+            padding-top: 1.25rem;
+            border-top: 1px dashed var(--line);
+        }
+        /* 英文 tail 在中文块之后，参考文献后第一个可见块需同样分隔（中文则走 intro-block + intro-block） */
+        html[lang="en"] .article-body .intro-block.intro-references-block ~ .intro-block[lang="en"]:first-of-type {
+            padding-top: 1.25rem;
+            border-top: 1px dashed var(--line);
+        }
+        .article-body .intro-block.intro-secondary {
+            font-size: 0.9em;
+            color: var(--muted);
+        }
+        .article-body .intro-block.intro-secondary h4 {
+            font-size: 0.95em;
+            font-weight: 600;
+            color: var(--muted);
+        }
+        .article-body .intro-block.intro-secondary a {
+            color: var(--link);
+        }
+        .article-body .intro-references,
+        .article-body .intro-further-reading {
+            margin: 0.35rem 0 0;
+            padding-left: 1.35em;
+        }
+        .article-body .intro-references li,
+        .article-body .intro-further-reading li {
+            margin: 0.5rem 0;
+            padding-left: 0.25em;
+        }
+        .article-body .intro-references li[id] {
+            scroll-margin-top: 1.25rem;
+        }
+        .article-body .intro-references li:target {
+            background: var(--panel-bg, rgba(127, 127, 127, 0.08));
+            border-radius: 4px;
+        }
+        .article-body a.intro-cite {
+            color: var(--link);
+            text-decoration: none;
+            font-weight: 500;
+        }
+        .article-body a.intro-cite:hover {
+            text-decoration: underline;
+        }
+        .article-body .intro-ref-note {
+            color: var(--muted);
+            font-size: 0.9em;
+        }
+        .article-body .intro-highlight-demo {
+            margin: 1rem 0 0;
+            width: 100%;
+            max-width: 1024px;
+        }
+        .article-body .intro-highlight-demo img {
+            display: block;
+            width: 100%;
+            height: auto;
+            border-radius: 8px;
+            border: 1px solid var(--line, rgba(127, 127, 127, 0.35));
+        }
+        /* 652→507 与英文图同高时，宽度按 507/652 等比缩小 */
+        .article-body .intro-highlight-demo-zh {
+            display: flex;
+            justify-content: center;
+        }
+        .article-body .intro-highlight-demo-zh img {
+            width: calc(100% * 507 / 652);
+            max-width: calc(1024px * 507 / 652);
+        }
+        .article-body .intro-highlight-demo-video {
+            margin: 0 0 1.25rem;
+        }
+        .article-body .intro-highlight-demo-video video {
+            display: block;
+            width: 100%;
+            max-width: 1024px;
+            height: auto;
+            border-radius: 8px;
+            border: 1px solid var(--line, rgba(127, 127, 127, 0.35));
+            background: #000;
+        }
+    </style>
+</head>
+
+<body>
+    <p class="article-nav">
+        <a href="analysis.html"><span lang="zh">信息高亮 (Info Highlight)</span><span lang="en">Info Highlight</span></a>
+        <span class="ih-lang-switch">
+            <!-- INCLUDE partials/info-highlight-lang-switch.html -->
+        </span>
+    </p>
+
+    <header class="article-header">
+        <h1 lang="zh">从惊讶度到高亮：信息高亮 (Info Highlight) 背后的想法</h1>
+        <h1 lang="en">From Surprisal to Highlights: The Ideas Behind Info Highlight</h1>
+    </header>
+
+    <div class="article-body">
+        <figure class="intro-highlight-demo intro-highlight-demo-video">
+            <video controls playsinline preload="metadata" width="1080" height="1080"
+                poster="assets/images/info-highlight-principles-video-poster.jpg"
+                aria-label="Info Highlight product demo">
+                <source src="assets/video/info-highlight-principles-demo.mp4" type="video/mp4">
+            </video>
+        </figure>
+    </div>
+
+    <div class="article-body" lang="zh">
+        <!-- INCLUDE assets/content/home-more.zh.html -->
+    </div>
+    <div class="article-body" lang="en">
+        <!-- INCLUDE assets/content/home-more.en.html -->
+    </div>
+    <div class="article-body">
+        <!-- INCLUDE partials/info-highlight-references.html -->
+        <!-- INCLUDE assets/content/home-more-tail.zh.html -->
+        <!-- INCLUDE assets/content/home-more-tail.en.html -->
+        <!-- INCLUDE partials/info-highlight-further-reading.html -->
+    </div>
+
+    <!-- INCLUDE partials/info-highlight-footer.html -->
+</body>
+
+</html>

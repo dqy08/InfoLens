@@ -56,6 +56,8 @@ module.exports = {
         chat: './pages/chat/index.ts',
         attribution: './pages/attribution/index.ts',
         causal_flow: './pages/causal_flow/index.ts',
+        info_highlight_static: './pages/info_highlight_static/index.ts',
+        social_links: './css/components/social-links-entry.scss',
     },
     module: {
         rules: [
@@ -193,11 +195,33 @@ module.exports = {
                 copyHtmlWithIncludesAndStaticSeo('privacy-policy.html'),
                 copyHtmlWithIncludesAndStaticSeo('privacy-policy-info-highlight.html'),
                 copyHtmlWithIncludesAndStaticSeo('info-highlight.html'),
+                copyHtmlWithIncludesAndStaticSeo('info-highlight-principles.html'),
                 copyHtmlWithIncludesAndStaticSeo('info-highlight-terms.html'),
                 copyHtmlWithIncludesAndStaticSeo('info-highlight-privacy.html'),
                 copyHtmlWithIncludesAndStaticSeo('info-highlight-preview.html'),
                 copyHtmlWithIncludesAndStaticSeo('uninstall.html'),
                 copyHtmlWithIncludesAndStaticSeo('library.html'),
+                { from: 'assets/images/social', to: 'assets/images/social', context: path.join(__dirname) },
+                {
+                    from: 'assets/images/info-highlight-principles-demo-zh.png',
+                    to: 'assets/images/info-highlight-principles-demo-zh.png',
+                    context: path.join(__dirname),
+                },
+                {
+                    from: 'assets/images/info-highlight-principles-demo-en.png',
+                    to: 'assets/images/info-highlight-principles-demo-en.png',
+                    context: path.join(__dirname),
+                },
+                {
+                    from: 'assets/video/info-highlight-principles-demo.mp4',
+                    to: 'assets/video/info-highlight-principles-demo.mp4',
+                    context: path.join(__dirname),
+                },
+                {
+                    from: 'assets/images/info-highlight-principles-video-poster.jpg',
+                    to: 'assets/images/info-highlight-principles-video-poster.jpg',
+                    context: path.join(__dirname),
+                },
                 { from: '_routes.json', to: '_routes.json' },
                 { from: 'robots.txt', to: 'robots.txt' },
                 { from: 'sitemap.xml', to: 'sitemap.xml' },

@@ -70,7 +70,7 @@ def log_page_load(path: str):
     from backend.platform.app_context import get_verbose
     from backend.platform.visit_stats import record_page_load
 
-    record_page_load()
+    record_page_load(path)
     if not get_verbose():
         return
     try:

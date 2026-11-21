@@ -4,93 +4,19 @@
 </div>
 
 <div class="intro-extension-cta">
-    <a class="primary-btn intro-extension-store-btn" href="https://chromewebstore.google.com/detail/gemajnklkebeikmfphiddpjfimahacdk" target="_blank" rel="noopener">Get Info Highlight on Chrome Web Store</a>
-    <p class="intro-extension-cta-lead">This page is for pasting text to try Info Highlight. To highlight any webpage or PDF you’re reading, use the browser extension.</p>
+    <div class="intro-extension-store-row">
+        <p class="intro-extension-cta-lead">This page is for experiencing how Info Highlight works; install the browser extension for full functionality. As of October 2026, the Info Highlight extension has reached over 1,000 weekly active users at its peak, with over 5,000 total likes, saves, and shares across social platforms.</p>
+        <div class="options-row intro-extension-store-controls">
+            <span class="options-label intro-extension-store-label">Browser</span>
+            <select class="options-select intro-extension-store-picker" aria-label="Browser">
+                <option value="chrome" selected>Chrome</option>
+                <option value="edge">Edge</option>
+            </select>
+            <a class="primary-btn intro-extension-store-btn" href="https://chromewebstore.google.com/detail/gemajnklkebeikmfphiddpjfimahacdk" target="_blank" rel="noopener">Install Info Highlight from the store</a>
+        </div>
+    </div>
 </div>
 
-<!-- 了解更多（默认折叠） -->
-<details class="intro-more">
-    <summary>
-        <span class="intro-summary-when-closed">Learn more</span>
-        <span class="intro-summary-when-open">Hide</span>
-    </summary>
-
-    <!-- 原理直觉 -->
-    <div class="intro-block">
-        <h4>Intuitive Understanding of Information</h4>
-        <p>From a linguistic perspective, information represents the novelty/surprise/importance of a word. Words that
-            are harder to predict from context typically carry more information. A simple example: "This morning I opened the door and saw a 'UFO'."
-            vs "This morning I opened the door and saw a 'cat'." — clearly "UFO" carries more information.</p>
-    </div>
-
-    <!-- 技术定义 -->
-    <div class="intro-block intro-technical">
-        <h4>Information-Theoretic Perspective</h4>
-        <p>In this implementation, the information content of each token comes from how difficult it is for the LLM to
-            predict that token from left to right.</p>
-        <p>
-            From an information-theoretic perspective, this can be expressed as the conditional information of a token
-            given the model and the preceding context:
-        </p>
-        <pre>
-            Information of tokenᵢ in a text = -log₂P(tokenᵢ | model, token₀, …, tokenᵢ₋₁)
-        </pre>
-        <p>The core assumption behind Info Highlight is that this conditional information aligns with human subjective
-            perception, such as novelty, surprise, and potential importance.
-        </p>
-    </div>
-
-    <!-- 误差与局限 -->
-    <div class="intro-block">
-        <h4>Ideal vs Reality</h4>
-        <p>
-            For an ideal model, whose knowledge and contextual understanding match that of the reader, the evaluation
-            would perfectly align with human subjective perception.
-        </p>
-        <p>Therefore, the gap between current results and reader perception mainly comes from two aspects:</p>
-        <ul>
-            <li><strong>Model capability vs human reader:</strong> The model's understanding and knowledge may be generally less than,
-                or possibly exceed, the reader's. Imagine comparing a state-of-the-art LLM with a ten-year-old reader.</li>
-            <li><strong>Model context vs human reader:</strong> The model only has the text read so far as context, much less
-                than the reader's. Info Highlight uses base models without instruction tuning or prompts (which actually
-                gives the best results).</li>
-        </ul>
-        <p>The good news is that LLMs are improving so fast: current analysis results already reflect mainstream
-            readers' subjective perception to some extent, and can be used to evaluate article information content and
-            improve reading speed.</p>
-    </div>
-
-    <!-- Tribute -->
-    <div class="intro-block">
-        <h4>Tribute</h4>
-        <p>Built on the classic project <a href="http://gltr.io" target="_blank" rel="noopener">GLTR.io</a>,
-            developed by Hendrik Strobelt et al. in 2019. GLTR was a web demo that pioneered using GPT-2 prediction
-            probabilities to detect generated text.</p>
-        <p>However, Info Highlight is not meant to detect AI text, but to evaluate the "information quality" of text.</p>
-    </div>
-
-    <!-- FAQ -->
-    <div class="intro-block intro-faq">
-        <h4>FAQ</h4>
-
-        <p><strong>Is it an AI text detector?</strong></p>
-        <p>No.</p>
-        <p>When we dislike AI text, we actually dislike low-quality text. We dislike low-quality human-written text, 
-            rather than high-quality AI-generated content. So the key is the "information quality" of the text.
-            Info Highlight aims to detect "information quality" rather than "AI signs", though it can be used to detect
-            AI-generated nonsense with no information content.</p>
-
-        <p><strong>What LLM is currently used?</strong></p>
-        <p>Currently the open-source <strong>Qwen3-0.6B/1.7B/4B/14B-Base</strong> is used. Among them, the 4B model gives
-            results quite close to most people's subjective perception among the models the author has tested (note that
-            larger model does not necessarily lead to more consistency with the reader's subjective perception). When
-            hardware is limited, 0.6B/1.7B models are used; they perform slightly worse than 4B (information
-            content difference is within ~15%), but the trend is similar.</p>
-
-        <p><strong>Why does information content affect text quality?</strong></p>
-        <p>Low information content means the LLM can easily predict it from context. If even a machine can predict it,
-            how important can it be? Conversely, high information content means the LLM has difficulty predicting it
-            from context. (Assuming it's not a mistake) Then it represents key information the author wants to convey
-            that the machine doesn't know.</p>
-    </div>
-</details>
+<p class="intro-more">
+    <span class="intro-more-label">Learn more: </span><a class="intro-more-cta" href="info-highlight-principles.html" target="_blank" rel="noopener">From Surprisal to Highlights</a>
+</p>

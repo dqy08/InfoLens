@@ -3,7 +3,8 @@
  * - `attendOnly`：仅 attend（prefill 中间轮）
  * - `gen`：attend → FFN前延迟 → onGenAppear → FFN后延迟
  *
- * prefillStyle `random`：query 按 queryBurst 批处理（乱序）、attendBurst 随机高亮，dwell 后末轮 plain sweep。
+ * prefillStyle `random`：快速乱序 prefill（query 乱序批处理、随机 attend 高亮），dwell 后末轮 plain sweep。
+ * 短 prefill（≤ {@link PLAIN_PREFILL_MAX_ROUNDS} 轮）宜用 `plain`；见 {@link prefillStyleForRoundCount}。
  *
  * 整场注意力回放仅一次 **dwell 第 0 帧**（1× FFN dwell = `ffnRatio × attendMs`）：`litIds` 为空、无 active query，全上下文压暗后再开始扫（续播第 2+ 个 output gen 时 {@link RunAttentionPlaybackOptions.skipLeadDwell0}）。
  *
@@ -12,31 +13,22 @@
 import {
     ATTEND_BURST_DEFAULT,
     QUERY_BURST_DEFAULT,
+    attendDwell0Highlight,
     attendDwell0Ms,
+    attendLitIdsForBand,
+    attendQueryHeat,
     clampAttendBurst,
     randomPrefillLitIds,
     shuffleInPlace,
     type AttentionPlaybackConfig,
+    type AttentionPlaybackHighlight,
     type AttentionPlaybackPlan,
     type AttentionRoundPlan,
     type RoundDwellMode,
-} from './genAttributeDagAttentionPlayback';
+} from './attentionPlaybackCore';
 
-export type AttentionPlaybackHighlight = {
-    queryTokenId: string | null;
-    /** random queryBurst>1：本帧并行的 active query（fill 高亮）。 */
-    queryTokenIds?: readonly string[];
-    litIds: readonly string[];
-    phase: 'attend' | 'ffn';
-    /** prefill 已完成、K/V 已建立的 query：持久外框；gen 出现前一帧清掉。 */
-    kvEstablishedQueryIds?: readonly string[];
-    /**
-     * 目标 query 的汇聚热度 [0,1]：随 attend 扫掠连续上升；
-     * UI 将 fill 从常规色插到 `*-fill-heat` 终点（向白抬亮）。
-     * 缺省（如 random prefill / dwell0）不驱动热度。
-     */
-    queryHeat?: number;
-} | null;
+export type { AttentionPlaybackHighlight } from './attentionPlaybackCore';
+export { attendDwell0Highlight, attendLitIdsForBand, attendQueryHeat } from './attentionPlaybackCore';
 
 export type RunAttentionPlaybackOptions = {
     plan: AttentionPlaybackPlan;
@@ -68,37 +60,6 @@ type DriveRoundOptions = {
 
 /** attend → ffnBeforeAppear → ffnAfterAppear */
 type PlaybackPhase = 'attend' | 'ffnBeforeAppear' | 'ffnAfterAppear';
-
-export function attendLitIdsForBand(
-    scanIds: readonly string[],
-    fromExclusiveEnd: number,
-    toExclusiveEnd: number,
-    beatFromExclusive?: number,
-): string[] {
-    if (toExclusiveEnd <= 0) return [];
-    if (fromExclusiveEnd < toExclusiveEnd) {
-        return scanIds.slice(fromExclusiveEnd, toExclusiveEnd);
-    }
-    const holdFrom =
-        beatFromExclusive != null
-            ? beatFromExclusive
-            : Math.max(0, toExclusiveEnd - 1);
-    return scanIds.slice(holdFrom, toExclusiveEnd);
-}
-
-/** attend 扫掠进度 → queryHeat；beat 内按 elapsed/attendMs 连续插值。 */
-export function attendQueryHeat(
-    tokenCount: number,
-    beatFromExclusive: number,
-    sweptExclusiveEnd: number,
-    elapsedInBeat: number,
-    attendMs: number,
-): number {
-    if (tokenCount <= 0) return 1;
-    const span = Math.max(0, sweptExclusiveEnd - beatFromExclusive);
-    const t = attendMs > 0 ? Math.min(1, Math.max(0, elapsedInBeat / attendMs)) : 1;
-    return Math.min(1, (beatFromExclusive + t * span) / tokenCount);
-}
 
 function withKvEstablished(
     state: AttentionPlaybackHighlight,
@@ -317,21 +278,6 @@ function driveRoundWithRaf(opts: DriveRoundOptions): void {
 
     setCancel?.(cancel);
     rafId = requestAnimationFrame(tick);
-}
-
-/** attend 扫掠前的第 0 帧：进入注意力视觉态，但无一 token fill / query 描边。 */
-export function attendDwell0Highlight(
-    kvEstablishedQueryIds?: readonly string[],
-): AttentionPlaybackHighlight {
-    return {
-        queryTokenId: null,
-        litIds: [],
-        phase: 'attend',
-        kvEstablishedQueryIds:
-            kvEstablishedQueryIds != null && kvEstablishedQueryIds.length > 0
-                ? kvEstablishedQueryIds
-                : undefined,
-    };
 }
 
 function runAttendDwell0Then(

@@ -1,0 +1,20 @@
+    <!-- 致谢 -->
+    <div class="intro-block intro-secondary" lang="zh">
+        <h4>致谢</h4>
+        <p>基于 2019 年 Hendrik Strobelt 等人开发的经典项目 <a href="http://gltr.io" target="_blank" rel="noopener">GLTR.io</a>。GLTR 是一个网页演示，率先用 GPT-2 的预测概率来检测生成文本。</p>
+        <p>不过信息高亮 (Info Highlight) 的目标不是检测 AI 文本，而是评估文本的“信息质量”。</p>
+    </div>
+
+    <!-- FAQ -->
+    <div class="intro-block intro-faq intro-secondary" lang="zh">
+        <h4>常见问题</h4>
+
+        <p><strong>它是 AI 文本检测器吗？</strong></p>
+        <p>不是。</p>
+        <p>当我们反感AI文本时，我们其实是反感低质量的文本。我们更反感低质量的真人写的文本，而不是AI生成的高质量内容。所以，关键是文本的“信息质量”。信息高亮 (Info Highlight) 的目标是检测“信息质量”而不是“AI痕迹”，虽然它可以用来检测没有信息量的AI胡编文本。
+        </p>
+
+        <p><strong>目前使用的是什么大模型？</strong></p>
+        <p>当前使用的是开源的 <strong>Qwen3-0.6B/1.7B/4B/14B-Base</strong>，其中 <strong>0.6B</strong> 是作者测试过的模型里结果挺接近大部分人主观感受的一个。更大的模型有时“知道”得太多，从上文更容易猜中后续内容，高亮会更稀疏，反而不符合常见阅读习惯（并不一定是模型越大越符合阅读者的主观感受）。
+            本站默认使用 0.6B；硬件配置允许时也可选用更大模型，它们在信息量数值上与 0.6B 的差异一般在约 15% 以内、趋势类似，但观感往往更“淡”。</p>
+    </div>

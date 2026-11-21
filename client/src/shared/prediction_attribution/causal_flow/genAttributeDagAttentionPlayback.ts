@@ -29,58 +29,42 @@ import type { DagStepPlaybackEvent } from './genAttributeDagStepPlayback';
 import { isToolCallingBoundaryBetweenSteps } from './genAttributeDagStepPlayback';
 import type { TokenGenStep } from './tokenGenAttributionRunner';
 import { isOffsetSpanFullyExcluded } from '../core/attributionDisplayModel';
+import {
+    ATTEND_BURST_DEFAULT,
+    QUERY_BURST_DEFAULT,
+    attendBeatCount,
+    attendDwell0Ms,
+    attentionRoundMs,
+    buildAttentionRound,
+    buildPrefillRounds,
+    clampAttendBurst,
+    type AttentionPlaybackConfig,
+    type AttentionPlaybackPlan,
+    type AttentionRoundPlan,
+} from './attentionPlaybackCore';
 
-export type AttentionRoundPlan = {
-    /** Query token：本 round 视角；scanIds 末位 */
-    queryTokenId: string;
-    scanIds: string[];
-};
-
-export type AttentionPlaybackPlan =
-    | { kind: 'prefill'; rounds: AttentionRoundPlan[] }
-    | { kind: 'decode'; round: AttentionRoundPlan };
-
-/** prefill 中间轮播放：`plain` 逐轮左→右扫；`random` 乱序批处理 query、随机 attend burst 高亮。 */
-export type PrefillStyle = 'plain' | 'random';
-
-export type AttentionPlaybackConfig = {
-    attendMs: number;
-    /** dwell ratio：新 gen 前后 FFN 停留 = 此值 × attendMs（代码内亦称 ffnRatio）。 */
-    ffnRatio: number;
-    /** plain / gen scan：每 attend beat 并行扫过的 token 数；random 段内每 query 随机高亮数。 */
-    attendBurst?: number;
-    /** random prefill：每帧并行建立的 query 数。 */
-    queryBurst?: number;
-    prefillStyle?: PrefillStyle;
-};
-
-/** random prefill：从因果前缀有放回抽 burst 个；前缀不足 burst 则全亮。 */
-export function randomPrefillLitIds(
-    scanIds: readonly string[],
-    burst: number,
-    random: () => number = Math.random,
-): string[] {
-    if (scanIds.length === 0) return [];
-    const b = clampAttendBurst(burst);
-    if (scanIds.length <= b) return [...scanIds];
-    const lit: string[] = [];
-    for (let i = 0; i < b; i++) {
-        lit.push(scanIds[Math.floor(random() * scanIds.length)]!);
-    }
-    return lit;
-}
-
-/** Fisher–Yates；返回同一数组引用。 */
-export function shuffleInPlace<T>(arr: T[], random: () => number = Math.random): T[] {
-    for (let i = arr.length - 1; i > 0; i--) {
-        const j = Math.floor(random() * (i + 1));
-        [arr[i], arr[j]] = [arr[j]!, arr[i]!];
-    }
-    return arr;
-}
-
-/** `attendOnly` = 仅扫上下文；`gen` = attend 后 FFN 前延迟 → 出现 → FFN 后延迟。 */
-export type RoundDwellMode = 'attendOnly' | 'gen';
+export {
+    ATTEND_BURST_DEFAULT,
+    ATTEND_BURST_MAX,
+    ATTEND_BURST_MIN,
+    QUERY_BURST_DEFAULT,
+    attendBeatCount,
+    attendDwell0Ms,
+    attentionFfnDwellMs,
+    attentionRoundMs,
+    buildAttentionRound,
+    buildDecodeRound,
+    buildPrefillRounds,
+    clampAttendBurst,
+    randomPrefillLitIds,
+    scanIdsForQueryInContext,
+    shuffleInPlace,
+    type AttentionPlaybackConfig,
+    type AttentionPlaybackPlan,
+    type AttentionRoundPlan,
+    type PrefillStyle,
+    type RoundDwellMode,
+} from './attentionPlaybackCore';
 
 export function dagNodeIdFromOffset(start: number, end: number): string {
     return `${start}_${end}`;
@@ -173,85 +157,6 @@ export function inputSpanNodeIdsInRanges(
         )
         .sort((a, b) => a.offset[0] - b.offset[0])
         .map(spanToNodeId);
-}
-
-/** 因果 mask：原理 Q_i → K/V[0…i]；实现为 context 中至 query（含）的前缀。 */
-export function scanIdsForQueryInContext(
-    contextIds: readonly string[],
-    queryTokenId: string,
-): string[] {
-    const idx = contextIds.indexOf(queryTokenId);
-    if (idx < 0) return [];
-    return contextIds.slice(0, idx + 1);
-}
-
-/**
- * 多 query 轮：每轮 query 取自 candidates；scan = context 中至该 query 的前缀。
- */
-export function buildPrefillRounds(
-    queryCandidates: readonly string[],
-    contextIds: readonly string[],
-): AttentionRoundPlan[] {
-    return queryCandidates.map((queryTokenId) => ({
-        queryTokenId,
-        scanIds: scanIdsForQueryInContext(contextIds, queryTokenId),
-    }));
-}
-
-/** 单轮：scan 为 context 中至 query（含）的前缀。 */
-export function buildAttentionRound(
-    queryTokenId: string,
-    contextIds: readonly string[],
-): AttentionRoundPlan {
-    return {
-        queryTokenId,
-        scanIds: scanIdsForQueryInContext(contextIds, queryTokenId),
-    };
-}
-
-/** @deprecated 使用 {@link buildAttentionRound}；保留别名便于阅读 decode 路径。 */
-export function buildDecodeRound(contextIds: readonly string[]): AttentionRoundPlan | null {
-    if (contextIds.length === 0) return null;
-    return buildAttentionRound(contextIds[contextIds.length - 1]!, contextIds);
-}
-
-export const ATTEND_BURST_MIN = 1;
-export const ATTEND_BURST_MAX = 256;
-export const ATTEND_BURST_DEFAULT = 1;
-export const QUERY_BURST_DEFAULT = 3;
-
-export function clampAttendBurst(n: number): number {
-    if (!Number.isFinite(n)) return ATTEND_BURST_DEFAULT;
-    return Math.max(ATTEND_BURST_MIN, Math.min(ATTEND_BURST_MAX, Math.round(n)));
-}
-
-export function attendBeatCount(tokenCount: number, burst: number): number {
-    if (tokenCount <= 0) return 0;
-    const b = clampAttendBurst(burst);
-    return Math.ceil(tokenCount / b);
-}
-
-export function attentionRoundMs(
-    round: AttentionRoundPlan,
-    cfg: AttentionPlaybackConfig,
-    dwellMode: RoundDwellMode = 'gen',
-): number {
-    const burst = clampAttendBurst(cfg.attendBurst ?? ATTEND_BURST_DEFAULT);
-    const attendBeats = attendBeatCount(round.scanIds.length, burst);
-    const attend = attendBeats * cfg.attendMs;
-    const ffn = cfg.ffnRatio * cfg.attendMs;
-    if (dwellMode === 'attendOnly') return attend;
-    return attend + 2 * ffn;
-}
-
-/** 单次 FFN dwell = UI「Dwell × attend」（`ffnRatio × attendMs`）。 */
-export function attentionFfnDwellMs(cfg: AttentionPlaybackConfig): number {
-    return cfg.ffnRatio * cfg.attendMs;
-}
-
-/** 准备阶段开头 dwell 第 0 帧时长（见 {@link runAttentionPlayback}）；与 FFN dwell 同长；整场回放仅一次。 */
-export function attendDwell0Ms(cfg: AttentionPlaybackConfig): number {
-    return attentionFfnDwellMs(cfg);
 }
 
 export function attentionPlanTotalMs(

@@ -1,5 +1,6 @@
 @use 'shared-chrome';
 @use 'breakpoints' as *;
+@use '../components/social-links';
 
 // ----- 导航首页卡片尺寸（只改此块）-----
 $nav-grid-gap: 0.75rem;
@@ -104,53 +105,6 @@ html[data-theme='dark'] body.nav-landing-page {
   color: var(--text-color, #1a1a1a);
   opacity: 0.88;
   letter-spacing: 0.02em;
-}
-
-.nav-landing-social {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.nav-landing-social-link {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 1rem;
-  height: 1rem;
-  opacity: 0.72;
-  text-decoration: none;
-  background: center / contain no-repeat;
-  transition: opacity 0.15s ease;
-
-  &:hover {
-    opacity: 1;
-  }
-
-  &--github {
-    background-image: url('../../assets/images/social/github.svg');
-  }
-
-  &--huggingface {
-    background-image: url('../../assets/images/social/huggingface.svg');
-  }
-
-  &--xiaohongshu {
-    width: 1.5rem;
-    background-image: url('../../assets/images/social/xiaohongshu.svg');
-  }
-
-  &--home {
-    background-image: url('../../assets/images/social/home.svg');
-  }
-}
-
-html[data-theme='dark'] .nav-landing-social-link--github {
-  background-image: url('../../assets/images/social/github-dark.svg');
-}
-
-html[data-theme='dark'] .nav-landing-social-link--home {
-  background-image: url('../../assets/images/social/home-dark.svg');
 }
 
 .nav-landing-hint {

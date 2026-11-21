@@ -116,6 +116,7 @@ export const translations: Translations = {
         // ========== 通用按钮和操作 ==========
         'Add': '添加',
         'Analyze': '分析',
+        'About': '关于',
         'Analyze & Upload': '分析并上传',
         'Analyze&Upload': '分析并上传',
         'Analyze URL': '分析 URL',

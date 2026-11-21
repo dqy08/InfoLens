@@ -16,6 +16,7 @@ from datetime import datetime, timedelta, timezone
 # active_visits：至少上报过一次有效活跃心跳的页面访问（每页首轮有效心跳计一次）。
 _WIN = {"page_loads": 0, "active_visits": 0}
 _PAGE_SEC = defaultdict(int)
+_PAGE_HTML_LOADS = defaultdict(int)  # 各 .html 的 GET 次数（与全局 page_loads 并行）
 _API = defaultdict(int)
 _OS_REPORTS = defaultdict(int)  # 与同页「首轮心跳」(delta_active_sec == total_active_sec) 对齐，仅凭该包附带 client_os 计一次
 _ORIGIN_REPORTS = defaultdict(int)  # 首轮心跳且 client_origin 非 HF 默认域时计一次 active visit
@@ -34,6 +35,7 @@ _STATS_PAGE_ORDER = (
     "chat.html",
     "attribution.html",
     "causal_flow.html",
+    "info-highlight-principles.html",
 )
 _STATS_API_ORDER = (
     "analyze",
@@ -190,6 +192,9 @@ def _migrate_stats_record(rec: dict) -> tuple[dict, bool]:
             changed |= c
     if "origin_visits" not in out:
         out["origin_visits"] = {}
+        changed = True
+    if "page_html_loads" not in out:
+        out["page_html_loads"] = {}
         changed = True
     if int(out.get("stats_schema_version", 1)) < _STATS_SCHEMA_VERSION:
         out["stats_schema_version"] = _STATS_SCHEMA_VERSION
@@ -356,7 +361,7 @@ def _increment_nonempty(h: dict) -> bool:
     """是否有尚未写入远端的任意增量。"""
     if h.get("page_loads") or h.get("active_visits"):
         return True
-    if h.get("page_sec") or h.get("api") or h.get("os") or h.get("gen_attr_opt_sec") or h.get("origin_visits"):
+    if h.get("page_sec") or h.get("page_html_loads") or h.get("api") or h.get("os") or h.get("gen_attr_opt_sec") or h.get("origin_visits"):
         return True
     return False
 
@@ -378,6 +383,7 @@ def _apply_persist_success(total_rec: dict, committed_sample: dict) -> None:
         if _WIN["page_loads"] < 0 or _WIN["active_visits"] < 0:
             raise RuntimeError("visit_stats: session totals underflow after persist")
         _subtract_defaultdict_int(_PAGE_SEC, committed_sample["session_page_sec"])
+        _subtract_defaultdict_int(_PAGE_HTML_LOADS, committed_sample["session_page_html_loads"])
         _subtract_defaultdict_int(_API, committed_sample["session_api"])
         _subtract_defaultdict_int(_OS_REPORTS, committed_sample["session_os_reports"])
         _subtract_defaultdict_int(_ORIGIN_REPORTS, committed_sample["session_origin_reports"])
@@ -499,11 +505,14 @@ def _persist_tick():
     )
 
 
-def record_page_load():
+def record_page_load(path: str | None = None):
     if _stats_disabled:
         return
     with _LOCK:
         _WIN["page_loads"] += 1
+        if path:
+            key = normalize_page_key(path)
+            _PAGE_HTML_LOADS[key] += 1
 
 
 def record_activity_report(
@@ -565,6 +574,7 @@ def _sample_locked_counters() -> dict:
             "sw_pl": _WIN["page_loads"],
             "sw_av": _WIN["active_visits"],
             "session_page_sec": dict(_PAGE_SEC),
+            "session_page_html_loads": dict(_PAGE_HTML_LOADS),
             "session_api": dict(_API),
             "session_os_reports": dict(_OS_REPORTS),
             "session_origin_reports": dict(_ORIGIN_REPORTS),
@@ -572,6 +582,7 @@ def _sample_locked_counters() -> dict:
             "bp": int(_base_int(_base, "page_loads")),
             "bav": _base_int(_base, "active_visits"),
             "base_page_sec": dict(_base.get("page_sec") or {}),
+            "base_page_html_loads": dict(_base.get("page_html_loads") or {}),
             "base_api": dict(_base.get("api") or {}),
             "base_os": base_os,
             "base_origin_visits": base_origin_visits,
@@ -583,13 +594,19 @@ def _sample_locked_counters() -> dict:
 def _merge_from_sample(s: dict) -> tuple[dict, dict, dict]:
     """(管理员 API 快照, stats_total 的 body 不含 saved_at, stats_delta 的 body)。"""
     sp, sa, so = s["session_page_sec"], s["session_api"], s["session_os_reports"]
+    sphl = s["session_page_html_loads"]
     sor = s["session_origin_reports"]
     bpp, bpa, bpo = s["base_page_sec"], s["base_api"], s["base_os"]
+    bpphl = s["base_page_html_loads"]
     bpo_origin = s["base_origin_visits"]
     sg, bgo = s["session_gen_attr_opt_sec"], s["base_gen_attr_opt_sec"]
 
     total_page_sec_raw = {k: bpp.get(k, 0) + sp.get(k, 0) for k in set(bpp) | set(sp)}
     total_page_sec, _ = _coalesce_page_sec_keys(total_page_sec_raw)
+    total_page_html_loads_raw = {
+        k: bpphl.get(k, 0) + sphl.get(k, 0) for k in set(bpphl) | set(sphl)
+    }
+    total_page_html_loads, _ = _coalesce_page_sec_keys(total_page_html_loads_raw)
     total_api = {k: bpa.get(k, 0) + sa.get(k, 0) for k in set(bpa) | set(sa)}
     total_os = {
         k: int(bpo.get(k, 0)) + int(so.get(k, 0))
@@ -602,11 +619,14 @@ def _merge_from_sample(s: dict) -> tuple[dict, dict, dict]:
     total_gen_attr_opt_sec = {k: bgo.get(k, 0) + sg.get(k, 0) for k in set(bgo) | set(sg)}
 
     total_page_sec = _ordered_str_int_map(_STATS_PAGE_ORDER, total_page_sec)
+    total_page_html_loads = _ordered_str_int_map(_STATS_PAGE_ORDER, total_page_html_loads)
     total_api = _ordered_str_int_map(_STATS_API_ORDER, total_api)
     total_os = _ordered_str_int_map(_STATS_OS_ORDER, total_os)
     total_gen_attr_opt_sec = _ordered_str_int_map(_STATS_GEN_ATTR_OPT_ORDER, total_gen_attr_opt_sec)
     ord_pg, _ = _coalesce_page_sec_keys(sp)
     ord_pg = _ordered_str_int_map(_STATS_PAGE_ORDER, ord_pg)
+    ord_phl, _ = _coalesce_page_sec_keys(sphl)
+    ord_phl = _ordered_str_int_map(_STATS_PAGE_ORDER, ord_phl)
     ord_api = _ordered_str_int_map(_STATS_API_ORDER, sa)
     ord_os = _ordered_str_int_map(_STATS_OS_ORDER, so)
     ord_origin = dict(sorted(sor.items()))
@@ -621,6 +641,7 @@ def _merge_from_sample(s: dict) -> tuple[dict, dict, dict]:
         "os": total_os,
         "origin_visits": sorted_origin_visits,
         "page_sec": total_page_sec,
+        "page_html_loads": total_page_html_loads,
         "api": total_api,
         "gen_attr_opt_sec": total_gen_attr_opt_sec,
         "saved_at": s["saved_at"],
@@ -631,6 +652,7 @@ def _merge_from_sample(s: dict) -> tuple[dict, dict, dict]:
         "os": total_os,
         "origin_visits": sorted_origin_visits,
         "page_sec": total_page_sec,
+        "page_html_loads": total_page_html_loads,
         "api": total_api,
         "gen_attr_opt_sec": total_gen_attr_opt_sec,
     }
@@ -640,6 +662,7 @@ def _merge_from_sample(s: dict) -> tuple[dict, dict, dict]:
         "os": ord_os,
         "origin_visits": ord_origin,
         "page_sec": ord_pg,
+        "page_html_loads": ord_phl,
         "api": ord_api,
         "gen_attr_opt_sec": ord_gen_attr_opt_sec,
     }

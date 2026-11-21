@@ -1,0 +1,134 @@
+    <!-- 原理直觉 -->
+    <div class="intro-block">
+        <h4>Intuitive Understanding of Information</h4>
+        <p>When we read text, we are essentially “taking in” information from a token stream, and information density
+            is uneven across that stream.</p>
+        <p>From the perspective of language, information content represents a word's surprisal, novelty, and
+            unexpectedness. Words that
+            are harder to predict from context typically carry more information. A simple example: "This morning I
+            opened the door and saw a 'UFO'." and "This morning I opened the door and saw a 'cat'." — clearly "UFO"
+            carries more information.</p>
+        <p>Important content must be hard to predict. The converse does not hold: what is hard to predict may still be
+            unimportant, as with random numbers—strictly speaking, Shannon information seems to represent the upper
+            bound on "importance."</p>
+    </div>
+
+    <!-- 技术定义 -->
+    <div class="intro-block intro-technical">
+        <h4>Information-Theoretic Perspective</h4>
+        <p>In this implementation, the information content of each token comes from how difficult it is for the LLM to
+            predict that token from left to right.</p>
+        <p>
+            From an information-theoretic perspective, this can be expressed as the conditional information of a token
+            given the model and the preceding context:
+        </p>
+        <p class="intro-formula" role="math"
+            aria-label="Information content of token i equals negative log base 2 of conditional probability">
+            <span class="intro-formula-line">
+                <span class="intro-formula-text">Information of <var>token<sub>i</sub></var> in a text</span>
+                <span class="intro-formula-eq">=</span>
+                <span class="intro-formula-math">−log<sub>2</sub> <i>P</i>(<var>token<sub>i</sub></var><span
+                        class="intro-formula-given">|</span> model, <var>token<sub>0</sub></var>, …, <var>token<sub>i−1</sub></var>)</span>
+            </span>
+        </p>
+        <p>The core assumption behind Info Highlight is that the magnitude of this conditional information is related
+            to human subjective perception—novelty, surprise, and potential importance:</p>
+        <p class="intro-formula" role="math"
+            aria-label="Word importance in text is less than or equal to conditional information of the token in the context">
+            <span class="intro-formula-line">
+                <span class="intro-formula-text">Word importance in text</span>
+                <span class="intro-formula-eq">≤</span>
+                <span class="intro-formula-math">conditional information of the <var>token</var> in the context</span>
+            </span>
+        </p>
+    </div>
+
+    <div class="intro-block">
+        <h4>How Info Highlight works</h4>
+        <p>The Info Highlight extension uses a large language model to compute the surprisal of each word, and draws it
+            on web pages as an information-density heatmap. The lightness or depth of each word's color shows how much
+            information it carries.</p>
+        <p>The harder a word is to predict from the preceding context, the darker the color, and the more your eyes
+            should linger; where it's lighter, since it was already guessable from the preceding context, you can skim
+            past quickly.</p>
+        <figure class="intro-highlight-demo">
+            <img src="assets/images/info-highlight-principles-demo-en.png" width="1024" height="507" loading="lazy"
+                alt="Info Highlight example: informative words stay bright while predictable words fade for skimming">
+        </figure>
+        <figure class="intro-highlight-demo intro-highlight-demo-zh">
+            <img src="assets/images/info-highlight-principles-demo-zh.png" width="1024" height="652" loading="lazy"
+                alt="信息高亮示例：一段话中信息量大的词更亮，其余词变淡，便于跳读">
+        </figure>
+        <p class="intro-ref-note">*As of October 2026, the Info Highlight extension has reached over 1,000 weekly active users at its peak,
+            with over 5,000 total likes, saves, and shares across social platforms.</p>
+    </div>
+
+    <!-- 误差与局限 -->
+    <div class="intro-block">
+        <h4>Ideal vs Reality</h4>
+        <p>
+            For an ideal model, whose knowledge and contextual understanding match that of the reader, the evaluation
+            would perfectly align with human subjective perception.
+        </p>
+        <p>Therefore, the gap between current results and reader perception mainly comes from two aspects:</p>
+        <ul>
+            <li><strong>Model capability vs human reader:</strong> The model's understanding and knowledge may be generally less than,
+                or possibly exceed, the reader's. Imagine comparing a state-of-the-art LLM with a ten-year-old reader.</li>
+            <li><strong>Model context vs human reader:</strong> The model only has the text read so far as context, much less
+                than the reader's. Info Highlight uses base models without instruction tuning or prompts (which actually
+                gives the best results).</li>
+        </ul>
+        <p>The good news is that LLMs are improving so fast: current analysis results already reflect mainstream
+            readers' subjective perception to some extent, and can be used to evaluate article information content and
+            improve reading speed.</p>
+    </div>
+
+    <div class="intro-block">
+        <h4>Highlighting of errors and random content</h4>
+        <p>Attentive readers may notice that bad grammar, factual errors, and even random content can still light up
+            strongly. Is that reasonable?</p>
+        <p>As noted earlier, our core assumption is that the magnitude of conditional information is related to human
+            subjective perception—not identical to it:</p>
+        <p class="intro-formula" role="math"
+            aria-label="Word importance in text is less than or equal to conditional information of the token in the context">
+            <span class="intro-formula-line">
+                <span class="intro-formula-text">Word importance in text</span>
+                <span class="intro-formula-eq">≤</span>
+                <span class="intro-formula-math">conditional information of the <var>token</var> in the context</span>
+            </span>
+        </p>
+        <p>What we can say for sure is that important content must be hard to predict (and will highlight), or
+            equivalently, easy-to-predict content (little highlight) cannot be very important. If it is easy to guess,
+            how much information can it carry? But hard-to-predict content is not necessarily important—for example,
+            erroneous content or random content.</p>
+        <p>Still, from some angles, erroneous and random content may carry its own kind of information: the fact that an
+            article contains an error, that someone misspoke, or that a stretch of text is a random key—all of these
+            can plausibly “contain information,” so highlighting them rather than leaving them dim may be the more
+            reasonable choice.</p>
+    </div>
+
+    <div class="intro-block">
+        <h4>Why does information content affect text quality?</h4>
+        <p>Low information content means the LLM can easily predict it from context. If even a machine can predict it,
+            how important can it be? Conversely, high information content means it &ldquo;breaks out of&rdquo; the
+            model&rsquo;s prediction. (Assuming it&rsquo;s not a mistake) Then it represents information the author
+            wants to convey that the machine doesn&rsquo;t know.</p>
+    </div>
+
+    <div class="intro-block">
+        <h4>Timeline and Outlook</h4>
+        <p>In the 1940s: Shannon information theory laid the foundations.</p>
+        <p>Around 2000, several key ideas pointed toward regularity in the information-theoretic nature of language:</p>
+        <ul>
+            <li><strong>Entropy Rate Constancy (ERC)</strong> hypothesis: a word's absolute entropy increases with position, while conditional entropy stays roughly constant across the text (<a href="#ref-4" class="intro-cite">Genzel &amp; Charniak, 2002</a>).</li>
+            <li><strong>Uniform Information Density (UID)</strong> hypothesis: humans tend to distribute information as evenly as possible across the text—like an “information smoothing pressure” that releases information gradually (<a href="#ref-5" class="intro-cite">Jaeger, 2010</a>).</li>
+            <li><strong>Surprisal Theory</strong>: surprisal correlates almost linearly with reading time / processing difficulty (<a href="#ref-2" class="intro-cite">Hale, 2001</a>; <a href="#ref-3" class="intro-cite">Levy, 2008</a>).</li>
+        </ul>
+        <p>After 2018, large language models emerged:</p>
+        <ul>
+            <li><strong>Shared next-word prediction in brains and models</strong>: both continuously predict the next word and update from prediction error (<a href="#ref-7" class="intro-cite">Goldstein et al., 2022</a>).</li>
+            <li><strong>Average per-word surprisal predicts reading ease</strong>: remarkably robust across model sizes (<a href="#ref-8" class="intro-cite">Gruteke Klein et al., 2025</a>).</li>
+        </ul>
+        <p>In 2025, Info Highlight pioneered using LLMs to compute surprisal for reading assistance, and open-sourced the code.</p>
+        <p>Looking ahead: LLMs × information theory—what cognitive breakthroughs might this bring for language? Are we on the eve of re-understanding the information-theoretic nature of language?</p>
+    </div>

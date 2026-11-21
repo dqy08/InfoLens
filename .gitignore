@@ -31,6 +31,9 @@ build/
 dist/
 *.egg-info/
 
+# 本仓 core.hooksPath 指向此处时，git lfs install 会生成钩子，勿纳入版本库
+.githooks/
+
 # --- 项目特定配置 ---
 # 忽略所有数据，防止误传大文件
 data/*
